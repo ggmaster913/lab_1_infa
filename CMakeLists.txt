@@ -1,0 +1,50 @@
+cmake_minimum_required(VERSION 3.20)
+project(AvlLab LANGUAGES CXX)
+
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
+
+add_library(avl_tree INTERFACE)
+target_include_directories(avl_tree INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_compile_features(avl_tree INTERFACE cxx_std_17)
+if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+    target_compile_options(avl_tree INTERFACE -Wall -Wextra -Wpedantic)
+endif()
+if(ENABLE_SANITIZERS)
+    if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
+        message(FATAL_ERROR "ENABLE_SANITIZERS requires Clang or GCC")
+    endif()
+    target_compile_options(avl_tree INTERFACE -fsanitize=address,undefined -fno-omit-frame-pointer
+                            -fno-sanitize-recover=all)
+    target_link_options(avl_tree INTERFACE -fsanitize=address,undefined)
+endif()
+
+add_library(avl_benchmark_lib STATIC bench/Benchmark.cpp)
+target_include_directories(avl_benchmark_lib PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/bench")
+target_link_libraries(avl_benchmark_lib PUBLIC avl_tree)
+
+add_executable(avl_console app/main.cpp)
+target_link_libraries(avl_console PRIVATE avl_benchmark_lib)
+
+add_executable(avl_bench bench/main.cpp)
+target_link_libraries(avl_bench PRIVATE avl_benchmark_lib)
+
+include(CTest)
+if(BUILD_TESTING)
+    find_package(GTest CONFIG QUIET)
+    if(NOT GTest_FOUND)
+        if(POLICY CMP0135)
+            cmake_policy(SET CMP0135 NEW)
+        endif()
+        include(FetchContent)
+        FetchContent_Declare(googletest
+            URL https://codeload.github.com/google/googletest/tar.gz/refs/tags/v1.15.2
+            URL_HASH SHA256=7b42b4d6ed48810c5362c265a17faebe90dc2373c885e5216439d37927f02926)
+        FetchContent_MakeAvailable(googletest)
+    endif()
+    add_executable(avl_tests tests/avl_tests.cpp)
+    target_link_libraries(avl_tests PRIVATE avl_tree GTest::gtest_main)
+    include(GoogleTest)
+    gtest_discover_tests(avl_tests DISCOVERY_MODE PRE_TEST)
+endif()

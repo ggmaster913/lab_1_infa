@@ -1,0 +1,9 @@
+/build*/
+/.cache/
+/bench/__pycache__/
+.DS_Store
+/output/
+/ЛР-1.docx
+/results/benchmark_run.txt
+/results/verification.txt
+/benchmark_quick.csv
